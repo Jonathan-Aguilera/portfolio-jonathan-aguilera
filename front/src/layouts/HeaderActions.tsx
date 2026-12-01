@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Settings, Accessibility } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { flushSync } from 'react-dom';
+import { getA11yPrefs, onA11yPrefsChange } from '../utils/a11yPrefs';
 
 type IconProps = { className?: string };
 
@@ -40,6 +41,16 @@ export default function HeaderActions() {
   // Estado para el límite de clics (evita daño visual)
   const isAnimatingRef = useRef(false);
 
+  // Preferencia global de "forzar modo oscuro"
+  const [forceDark, setForceDark] = useState<boolean>(
+    () => getA11yPrefs().forceDarkMode,
+  );
+
+  useEffect(
+    () => onA11yPrefsChange((prefs) => setForceDark(prefs.forceDarkMode)),
+    [],
+  );
+
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme');
@@ -49,8 +60,14 @@ export default function HeaderActions() {
     return true;
   });
 
+  // Aplicar el tema. Si forceDark está activo, mandamos siempre "dark"
+  // y NO tocamos localStorage para no corromper la preferencia manual.
   useEffect(() => {
     const root = window.document.documentElement;
+    if (forceDark) {
+      root.classList.add('dark');
+      return;
+    }
     if (isDark) {
       root.classList.add('dark');
       localStorage.setItem('theme', 'dark');
@@ -58,7 +75,7 @@ export default function HeaderActions() {
       root.classList.remove('dark');
       localStorage.setItem('theme', 'light');
     }
-  }, [isDark]);
+  }, [isDark, forceDark]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -76,43 +93,37 @@ export default function HeaderActions() {
   }, [searchOpen]);
 
   const toggleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // 1. LÍMITE DE SEGURIDAD: Si está animando, ignorar clics
+    if (forceDark) return; // no-op mientras el modo oscuro está forzado
     if (isAnimatingRef.current) return;
     isAnimatingRef.current = true;
-    setTimeout(() => { isAnimatingRef.current = false; }, 800); // Bloqueado por 800ms
+    setTimeout(() => { isAnimatingRef.current = false; }, 800);
 
-    // 2. Obtener el centro exacto del botón del sol/luna
     const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
 
-    // 3. Calcular el radio máximo para cubrir la pantalla desde (x, y)
     const endRadius = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y)
     );
 
-    // 4. Inyectar variables CSS para la animación
     document.documentElement.style.setProperty('--click-x', `${x}px`);
     document.documentElement.style.setProperty('--click-y', `${y}px`);
     document.documentElement.style.setProperty('--click-radius', `${endRadius}px`);
 
-    // 5. Verificar si el navegador soporta View Transitions
     if (!document.startViewTransition) {
-      // Fallback: Si es un navegador viejo (ej. Firefox antiguo), cambia sin animación
       setIsDark(!isDark);
       return;
     }
 
-    // 6. Ejecutar la transición nativa
     document.startViewTransition(() => {
-      // flushSync asegura que React actualice el DOM INMEDIATAMENTE
-      // para que el navegador capture el nuevo tema con el fondo correcto.
       flushSync(() => {
         setIsDark(!isDark);
       });
     });
   };
+
+  const effectiveDark = isDark || forceDark;
 
   return (
     <div className="flex items-center gap-4 sm:border-l sm:border-theme-border sm:pl-6">
@@ -143,11 +154,23 @@ export default function HeaderActions() {
 
       <button
         type="button"
-        aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-        onClick={toggleTheme} // <-- Aquí llamamos a nuestra nueva función
-        className="p-2 rounded-md text-theme-text hover:text-glint hover:bg-theme-card transition-colors"
+        aria-label={
+          forceDark
+            ? 'Modo oscuro forzado activo'
+            : effectiveDark
+              ? 'Cambiar a modo claro'
+              : 'Cambiar a modo oscuro'
+        }
+        aria-disabled={forceDark}
+        title={forceDark ? 'Desactívalo desde Accesibilidad' : undefined}
+        onClick={toggleTheme}
+        className={`p-2 rounded-md transition-colors ${
+          forceDark
+            ? 'text-theme-text opacity-50 cursor-not-allowed'
+            : 'text-theme-text hover:text-glint hover:bg-theme-card'
+        }`}
       >
-        {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+        {effectiveDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
       </button>
 
       <button
