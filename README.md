@@ -208,10 +208,10 @@ Portafolio/
 - [x] Conectar el formulario de contacto con EmailJS y limitar envíos por hora
 - [x] Publicar las vistas legales y la declaración de accesibilidad
 - [x] Configurar rewrites de SPA para despliegue estático
-- [ ] Unificar el modo diurno y nocturno: hoy los tokens de Home y del resto del sitio no están del todo alineados
+- [x] Unificar el modo diurno y nocturno
+- [x] Reemplazar los enlaces placeholder de LinkedIn, Instagram y YouTube por los perfiles reales
 - [ ] Persistir en `localStorage` las preferencias de Configuración y Accesibilidad (hoy son estado en memoria)
 - [ ] Pulir el proyecto en pantallas pequeñas: navegación, tamaños de fuente y espaciados
-- [ ] Reemplazar los enlaces placeholder de LinkedIn, Instagram y YouTube por los perfiles reales
 - [ ] Implementar la descarga real del CV (hoy es un `alert` de simulación)
 - [ ] Añadir el archivo `LICENSE` y el enlace correspondiente en este README
 - [ ] Dividir el bundle por ruta con `React.lazy` y medir el impacto con Lighthouse
